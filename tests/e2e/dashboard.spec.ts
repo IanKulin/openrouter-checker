@@ -18,7 +18,7 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   await request.get("/v1/e2e/dash");
   await stub.resetCounts();
 
-  await page.goto("/");
+  await page.goto("/models");
   const row = page.locator("tbody tr", { hasText: "e2e/dash" });
   await expect(row).toBeVisible();
   await expect(row.locator(".s-up").first()).toHaveText("UP");
@@ -31,12 +31,13 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   expect(html).not.toContain(APP_KEY);
   expect(html).not.toContain(OR_KEY);
 
-  await page.getByRole("link", { name: "Checked in last 24h" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Models checked in last 24h" }).click();
+  await expect(page).toHaveURL(/\/models$/);
   await expect(page.locator("tbody tr", { hasText: "e2e/dash" })).toBeVisible();
 
   await sleep(INTERVAL_MS + 200);
-  await page.goto("/");
+  await page.goto("/models");
   await expect(
     page.locator("tbody tr", { hasText: "e2e/dash" }).locator(".stale"),
   ).toHaveCount(2);
@@ -46,7 +47,7 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   await expect(page.getByRole("heading", { name: "e2e/dash" })).toBeVisible();
   const missing = await page.goto("/models/e2e/never-requested");
   expect(missing?.status()).toBe(404);
-  await page.goto("/");
+  await page.goto("/models");
   await expect(
     page.locator("tbody tr", { hasText: "never-requested" }),
   ).toHaveCount(0);
@@ -67,7 +68,7 @@ test("stylesheet is served immutable and fingerprinted", async ({
 test("docs page explains public endpoint first and never leaks secrets", async ({
   page,
 }) => {
-  await page.goto("/docs");
+  await page.goto("/");
   const headings = await page.locator("h2").allTextContents();
   expect(headings.indexOf("Public endpoint")).toBe(0);
   expect(headings.indexOf("Private endpoint")).toBe(1);
@@ -75,6 +76,6 @@ test("docs page explains public endpoint first and never leaks secrets", async (
   const html = await page.content();
   expect(html).not.toContain(APP_KEY);
   expect(html).not.toContain(OR_KEY);
-  await page.getByRole("link", { name: "API" }).click();
-  await expect(page).toHaveURL(/\/docs$/);
+  await page.getByRole("link", { name: "Models checked in last 24h" }).click();
+  await expect(page).toHaveURL(/\/models$/);
 });

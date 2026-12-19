@@ -158,7 +158,7 @@ test("10: zero providers, delisted, and never-seen models", async ({
     expect(res.status()).toBe(404);
     expect(await res.json()).toMatchObject({ error: "model_not_found" });
   }
-  expect(await (await request.get("/")).text()).not.toContain("ghost");
+  expect(await (await request.get("/models")).text()).not.toContain("ghost");
   const c = await stub.counts();
   expect(c.endpoints).toBe(0);
   expect(c.probe).toBe(0);

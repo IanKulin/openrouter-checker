@@ -20,12 +20,12 @@ export function createWebRouter(deps: WebDeps): Router {
     inferenceStale: !isFresh(row.inference_checked_at, now(), deps.intervalMs),
   });
 
-  router.get("/", (_req, res) => {
+  router.get("/models", (_req, res) => {
     const rows = dbListRecentModels(new Date(now() - DAY_MS).toISOString());
     res.render("index", { title: "Models", models: rows.map(present) });
   });
 
-  router.get("/docs", (req, res) => {
+  router.get("/", (req, res) => {
     res.render("docs", {
       title: "API",
       baseUrl: `${req.protocol}://${req.get("host")}`,
