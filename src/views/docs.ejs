@@ -1,0 +1,84 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<div class="docs">
+<h1>API</h1>
+<p>Ask whether an OpenRouter model is working. Both endpoints return the same JSON; they differ in how fresh the answer is and who may call them. Results are cached for <%= intervalSeconds %> seconds.</p>
+
+<h2>Public endpoint</h2>
+<p><code>GET /v1/:company/:model</code> — no authentication. It checks the OpenRouter catalogue only (is the model listed, and does it have a provider?). It never spends tokens.</p>
+
+<pre>curl <%= baseUrl %>/v1/anthropic/claude-sonnet-4</pre>
+<pre>{
+  "company": "anthropic",
+  "model": "claude-sonnet-4",
+  "status": "UP",
+  "inference": "UNKNOWN",
+  "status_checked_at": "2026-12-19T00:00:00.000Z",
+  "inference_checked_at": null,
+  "providers": 4
+}</pre>
+
+<p>Extract just the status in a script:</p>
+<pre>curl -s <%= baseUrl %>/v1/anthropic/claude-sonnet-4 | jq -r .status
+# UP</pre>
+
+<p>Fail a shell script unless the model is up:</p>
+<pre>[ "$(curl -s <%= baseUrl %>/v1/anthropic/claude-sonnet-4 | jq -r .status)" = "UP" ] || exit 1</pre>
+
+<p>From JavaScript:</p>
+<pre>const res = await fetch("<%= baseUrl %>/v1/anthropic/claude-sonnet-4");
+const { status } = await res.json();
+if (status !== "UP") console.warn("model unavailable:", status);</pre>
+
+<p>Model IDs with a variant suffix work too, e.g. <code>/v1/meta-llama/llama-3.3-70b-instruct:free</code>.</p>
+
+<h2>Private endpoint</h2>
+<p><code>GET /v1/private/:company/:model</code> — requires the app's API key as a Bearer token. On top of the catalogue check it sends a tiny real chat completion to the model (at most once per model per <%= intervalSeconds %> seconds) to confirm it actually answers. Probes may be billed. The result is then also visible on the public endpoint.</p>
+
+<pre>curl -H "Authorization: Bearer $APP_API_KEY" \
+  <%= baseUrl %>/v1/private/anthropic/claude-sonnet-4</pre>
+<pre>{
+  "company": "anthropic",
+  "model": "claude-sonnet-4",
+  "status": "UP",
+  "inference": "UP",
+  "status_checked_at": "2026-12-19T00:00:00.000Z",
+  "inference_checked_at": "2026-12-19T00:00:01.200Z",
+  "providers": 4
+}</pre>
+
+<p>A request without a valid key:</p>
+<pre>curl -i <%= baseUrl %>/v1/private/anthropic/claude-sonnet-4
+# HTTP/1.1 401 Unauthorized
+# {"error":"unauthorized","message":"Missing or invalid API key."}</pre>
+
+<h2>Response fields</h2>
+<table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>status</code></td><td><code>UP</code> (in catalogue, at least one provider, no fresh failed probe), <code>DOWN</code>, or <code>UNKNOWN</code> (can't tell, e.g. an OpenRouter outage). A fresh failed probe forces <code>DOWN</code>.</td></tr>
+    <tr><td><code>inference</code></td><td>Result of the last probe if it is within the freshness window, otherwise <code>UNKNOWN</code>. Always <code>UNKNOWN</code> until someone has called the private endpoint.</td></tr>
+    <tr><td><code>status_checked_at</code></td><td>When the catalogue was last checked (ISO 8601), or <code>null</code>.</td></tr>
+    <tr><td><code>inference_checked_at</code></td><td>When the last probe ran (ISO 8601), or <code>null</code>.</td></tr>
+    <tr><td><code>providers</code></td><td>Number of providers OpenRouter lists for the model.</td></tr>
+  </tbody>
+</table>
+
+<h2>Errors</h2>
+<p>A <code>DOWN</code> or <code>UNKNOWN</code> model still returns HTTP 200, so always check the <code>status</code> field rather than the HTTP code. Error bodies look like <code>{"error": "...", "message": "..."}</code>.</p>
+<table>
+  <thead><tr><th>HTTP</th><th><code>error</code></th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>200</td><td>—</td><td>Every normal lookup, including <code>DOWN</code> and <code>UNKNOWN</code></td></tr>
+    <tr><td>400</td><td><code>invalid_model_id</code></td><td>Malformed company or model</td></tr>
+    <tr><td>401</td><td><code>unauthorized</code></td><td>Private endpoint without a valid key</td></tr>
+    <tr><td>404</td><td><code>model_not_found</code></td><td>Never seen before and not in OpenRouter's catalogue</td></tr>
+    <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests from your IP; see the <code>RateLimit</code> headers</td></tr>
+    <tr><td>500</td><td><code>upstream_config</code> / <code>internal_error</code></td><td>The checker itself is broken (e.g. bad OpenRouter key or no credit)</td></tr>
+  </tbody>
+</table>
+
+<h2>Uptime monitoring</h2>
+<p>In Uptime Kuma, add an <em>HTTP(s) – Json Query</em> monitor with URL <code><%= baseUrl %>/v1/anthropic/claude-sonnet-4</code>, JSON query <code>status</code> and expected value <code>UP</code>. For real inference checks use the private URL and add the header <code>Authorization: Bearer &lt;APP_API_KEY&gt;</code>. Rely on the JSON query rather than accepted status codes, since <code>DOWN</code> is still a 200.</p>
+</div>
+<%- include('partials/footer') %>

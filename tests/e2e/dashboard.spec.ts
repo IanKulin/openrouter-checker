@@ -63,3 +63,18 @@ test("stylesheet is served immutable and fingerprinted", async ({
   const res = await request.get(href!);
   expect(res.headers()["cache-control"]).toContain("immutable");
 });
+
+test("docs page explains public endpoint first and never leaks secrets", async ({
+  page,
+}) => {
+  await page.goto("/docs");
+  const headings = await page.locator("h2").allTextContents();
+  expect(headings.indexOf("Public endpoint")).toBe(0);
+  expect(headings.indexOf("Private endpoint")).toBe(1);
+  await expect(page.locator("pre").first()).toContainText("/v1/anthropic/");
+  const html = await page.content();
+  expect(html).not.toContain(APP_KEY);
+  expect(html).not.toContain(OR_KEY);
+  await page.getByRole("link", { name: "API" }).click();
+  await expect(page).toHaveURL(/\/docs$/);
+});

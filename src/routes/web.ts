@@ -25,6 +25,14 @@ export function createWebRouter(deps: WebDeps): Router {
     res.render("index", { title: "Models", models: rows.map(present) });
   });
 
+  router.get("/docs", (req, res) => {
+    res.render("docs", {
+      title: "API",
+      baseUrl: `${req.protocol}://${req.get("host")}`,
+      intervalSeconds: Math.round(deps.intervalMs / 1000),
+    });
+  });
+
   // Read-only: never calls OpenRouter, never inserts.
   router.get("/models/:company/:model", (req, res, next) => {
     const parsed = parseModelId(req.params.company, req.params.model);
