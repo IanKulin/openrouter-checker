@@ -2,6 +2,7 @@
   "name": "openrouter-check",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "node --env-file=.env src/server.ts",

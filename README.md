@@ -81,3 +81,8 @@ npm run typecheck && npm run lint && npm run test:unit
 npx playwright install chromium && npm run test:e2e   # spawns a stub OpenRouter and the app
 npm run docker:build
 ```
+
+## Legal
+
+* Copyright © 2026 Kulin Systems Development. Released under the [MIT License](LICENSE).
+* AI tools were used in the production of this software
