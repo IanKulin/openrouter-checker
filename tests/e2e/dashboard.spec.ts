@@ -32,7 +32,7 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   expect(html).not.toContain(OR_KEY);
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Models checked in last 24h" }).click();
+  await page.getByRole("link", { name: "Models" }).click();
   await expect(page).toHaveURL(/\/models$/);
   await expect(page.locator("tbody tr", { hasText: "e2e/dash" })).toBeVisible();
 
@@ -76,6 +76,6 @@ test("docs page explains public endpoint first and never leaks secrets", async (
   const html = await page.content();
   expect(html).not.toContain(APP_KEY);
   expect(html).not.toContain(OR_KEY);
-  await page.getByRole("link", { name: "Models checked in last 24h" }).click();
+  await page.getByRole("link", { name: "Models" }).click();
   await expect(page).toHaveURL(/\/models$/);
 });
