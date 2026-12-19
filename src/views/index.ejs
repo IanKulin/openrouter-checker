@@ -7,19 +7,17 @@
 <table>
   <thead>
     <tr>
-      <th>Model</th><th>Status</th><th>Inference</th><th>Providers</th>
-      <th>Status checked</th><th>Inference checked</th>
+      <th>Model</th><th>Last status</th><th>Last inference</th><th>Providers</th><th></th>
     </tr>
   </thead>
   <tbody>
   <% for (const m of models) { %>
     <tr>
       <td><a href="/models/<%= encodeURIComponent(m.company) %>/<%= encodeURIComponent(m.model) %>"><%= m.company %>/<%= m.model %></a></td>
-      <td><span class="badge s-<%= m.status.toLowerCase() %>"><%= m.status %></span></td>
-      <td><span class="badge s-<%= m.inference.toLowerCase() %>"><%= m.inference %></span></td>
+      <td><span class="badge s-<%= m.status.toLowerCase() %>"><%= m.status %></span> <small><%= m.status_checked_at ?? 'never' %></small><% if (m.statusStale) { %> <span class="badge stale">stale</span><% } %></td>
+      <td><span class="badge s-<%= m.inference.toLowerCase() %>"><%= m.inference %></span> <small><%= m.inference_checked_at ?? 'never' %></small><% if (m.inferenceStale) { %> <span class="badge stale">stale</span><% } %></td>
       <td><%= m.providers %></td>
-      <td><%= m.status_checked_at ?? '—' %><% if (m.statusStale) { %> <span class="badge stale">stale</span><% } %></td>
-      <td><%= m.inference_checked_at ?? '—' %><% if (m.inferenceStale) { %> <span class="badge stale">stale</span><% } %></td>
+      <td><form method="post" action="/models/<%= encodeURIComponent(m.company) %>/<%= encodeURIComponent(m.model) %>/refresh"><button type="submit">Refresh</button></form></td>
     </tr>
   <% } %>
   </tbody>

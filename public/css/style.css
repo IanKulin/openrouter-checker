@@ -144,3 +144,10 @@ pre {
 .docs {
   max-width: 52rem;
 }
+
+small {
+  color: var(--color-muted);
+}
+td form {
+  margin: 0;
+}

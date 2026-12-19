@@ -25,8 +25,8 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   await expect(row).toContainText("2");
   await expect(row.locator(".stale")).toHaveCount(1); // inference never checked → stale
 
-  // Read-only: no forms or buttons that could trigger anything.
-  await expect(page.locator("form, button")).toHaveCount(0);
+  // Only the per-row Refresh button (catalogue check) is interactive.
+  await expect(row.locator("button")).toHaveText("Refresh");
   const html = await page.content();
   expect(html).not.toContain(APP_KEY);
   expect(html).not.toContain(OR_KEY);

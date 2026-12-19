@@ -60,7 +60,13 @@ export function createApp(config: Config): express.Express {
       publicLimitPerMin: config.publicRateLimitPerMin,
     }),
   );
-  app.use(createWebRouter({ intervalMs: config.checkIntervalMs }));
+  app.use(
+    createWebRouter({
+      intervalMs: config.checkIntervalMs,
+      checker,
+      refreshLimitPerMin: config.publicRateLimitPerMin,
+    }),
+  );
 
   app.use((_req, _res, next) => {
     next(Object.assign(new Error("Not found"), { status: 404 }));
