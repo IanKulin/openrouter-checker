@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<h1><%= m.company %>/<%= m.model %></h1>
+<dl>
+  <dt>Status</dt><dd><span class="badge s-<%= m.status.toLowerCase() %>"><%= m.status %></span></dd>
+  <dt>Inference</dt><dd><span class="badge s-<%= m.inference.toLowerCase() %>"><%= m.inference %></span></dd>
+  <dt>Providers</dt><dd><%= m.providers %></dd>
+  <dt>Status checked</dt><dd><%= m.status_checked_at ?? '—' %><% if (m.statusStale) { %> <span class="badge stale">stale</span><% } %></dd>
+  <dt>Inference checked</dt><dd><%= m.inference_checked_at ?? '—' %><% if (m.inferenceStale) { %> <span class="badge stale">stale</span><% } %></dd>
+  <dt>Last catalogue error</dt><dd><%= lastCatalogueError ?? '—' %></dd>
+  <dt>Last inference error</dt><dd><%= lastInferenceError ?? '—' %></dd>
+  <dt>First seen</dt><dd><%= createdAt %></dd>
+</dl>
+<p><a href="/">← Back to all models</a></p>
+<%- include('partials/footer') %>

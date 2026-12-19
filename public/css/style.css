@@ -1,0 +1,122 @@
+:root {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-text: #111827;
+  --color-muted: #6b7280;
+  --color-border: #e5e7eb;
+  --color-link: #2563eb;
+  --color-up: #166534;
+  --color-up-bg: #dcfce7;
+  --color-down: #991b1b;
+  --color-down-bg: #fee2e2;
+  --color-unknown: #854d0e;
+  --color-unknown-bg: #fef9c3;
+  --radius: 0.5rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 2rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  margin: 0;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--color-link);
+}
+
+.site-header {
+  display: flex;
+  gap: var(--spacing-lg);
+  align-items: baseline;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.site-header nav {
+  display: flex;
+  gap: var(--spacing-md);
+}
+.brand {
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+main {
+  padding: var(--spacing-lg);
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+th,
+td {
+  text-align: left;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+th {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.s-up {
+  background: var(--color-up-bg);
+  color: var(--color-up);
+}
+.s-down {
+  background: var(--color-down-bg);
+  color: var(--color-down);
+}
+.s-unknown,
+.stale {
+  background: var(--color-unknown-bg);
+  color: var(--color-unknown);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spacing-sm) var(--spacing-lg);
+}
+dt {
+  color: var(--color-muted);
+}
+dd {
+  margin: 0;
+}
+
+.empty,
+.site-footer {
+  color: var(--color-muted);
+}
+.site-footer {
+  padding: var(--spacing-md) var(--spacing-lg);
+  text-align: center;
+  font-size: 0.85rem;
+}
+.message {
+  white-space: pre-wrap;
+}

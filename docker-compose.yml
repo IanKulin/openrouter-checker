@@ -1,0 +1,10 @@
+services:
+  app:
+    image: ghcr.io/iankulin/openrouter-check:latest
+    platform: linux/amd64
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    env_file: .env
+    restart: unless-stopped

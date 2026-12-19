@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<h1><%= recent ? 'Models checked in the last 24 hours' : 'All models' %></h1>
+<% if (models.length === 0) { %>
+  <p class="empty">No models to show yet.</p>
+<% } else { %>
+<table>
+  <thead>
+    <tr>
+      <th>Model</th><th>Status</th><th>Inference</th><th>Providers</th>
+      <th>Status checked</th><th>Inference checked</th>
+    </tr>
+  </thead>
+  <tbody>
+  <% for (const m of models) { %>
+    <tr>
+      <td><a href="/models/<%= encodeURIComponent(m.company) %>/<%= encodeURIComponent(m.model) %>"><%= m.company %>/<%= m.model %></a></td>
+      <td><span class="badge s-<%= m.status.toLowerCase() %>"><%= m.status %></span></td>
+      <td><span class="badge s-<%= m.inference.toLowerCase() %>"><%= m.inference %></span></td>
+      <td><%= m.providers %></td>
+      <td><%= m.status_checked_at ?? '—' %><% if (m.statusStale) { %> <span class="badge stale">stale</span><% } %></td>
+      <td><%= m.inference_checked_at ?? '—' %><% if (m.inferenceStale) { %> <span class="badge stale">stale</span><% } %></td>
+    </tr>
+  <% } %>
+  </tbody>
+</table>
+<% } %>
+<%- include('partials/footer') %>
