@@ -46,9 +46,17 @@ a {
   gap: var(--spacing-md);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm, 0.5rem);
   font-weight: 700;
   color: var(--color-text);
   text-decoration: none;
+}
+
+.brand-logo {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 main {
@@ -119,4 +127,20 @@ dd {
 }
 .message {
   white-space: pre-wrap;
+}
+
+pre,
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+pre {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--spacing-md);
+  overflow-x: auto;
+}
+.docs {
+  max-width: 52rem;
 }
