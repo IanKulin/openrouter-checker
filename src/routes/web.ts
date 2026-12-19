@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { dbGetModel, dbListModels, dbListRecentModels } from "../db.ts";
+import { dbGetModel, dbListRecentModels } from "../db.ts";
 import { parseModelId } from "../services/modelId.ts";
 import { deriveView, isFresh, type ModelRow } from "../services/status.ts";
 
@@ -20,12 +20,9 @@ export function createWebRouter(deps: WebDeps): Router {
     inferenceStale: !isFresh(row.inference_checked_at, now(), deps.intervalMs),
   });
 
-  router.get("/", (req, res) => {
-    const recent = req.query.view === "recent";
-    const rows = recent
-      ? dbListRecentModels(new Date(now() - DAY_MS).toISOString())
-      : dbListModels();
-    res.render("index", { title: "Models", recent, models: rows.map(present) });
+  router.get("/", (_req, res) => {
+    const rows = dbListRecentModels(new Date(now() - DAY_MS).toISOString());
+    res.render("index", { title: "Models", models: rows.map(present) });
   });
 
   // Read-only: never calls OpenRouter, never inserts.

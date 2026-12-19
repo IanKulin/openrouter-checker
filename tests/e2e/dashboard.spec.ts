@@ -32,7 +32,7 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   expect(html).not.toContain(OR_KEY);
 
   await page.getByRole("link", { name: "Checked in last 24h" }).click();
-  await expect(page).toHaveURL(/view=recent/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("tbody tr", { hasText: "e2e/dash" })).toBeVisible();
 
   await sleep(INTERVAL_MS + 200);
