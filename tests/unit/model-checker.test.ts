@@ -236,3 +236,35 @@ test("OurSideError propagates and records nothing", async () => {
   const row = await c.refreshInferenceIfStale(r.row);
   assert.equal(row.inference_status, "UP");
 });
+
+test("probe also refreshes a still-fresh catalogue result, so both expire together", async () => {
+  const f = fake();
+  const c = setup(f);
+  await c.resolve("a", "b"); // catalogue checked at t0
+  clock += INTERVAL - 1000; // catalogue nearly stale
+  const r = await c.resolve("a", "b");
+  assert.ok(r.kind === "ok");
+  if (r.kind !== "ok") return;
+  const endpointsBefore = f.calls.endpoints;
+  const row = await c.refreshInferenceIfStale(r.row);
+  assert.equal(f.calls.endpoints, endpointsBefore + 1);
+  assert.equal(row.catalogue_checked_at, row.inference_checked_at);
+  clock += 2000; // past the original catalogue expiry
+  assert.equal(deriveView(row, clock, INTERVAL).status, "UP");
+});
+
+test("probe and catalogue refresh run together; zero providers gives DOWN", async () => {
+  const f = fake();
+  const c = setup(f);
+  await c.resolve("a", "b");
+  clock += INTERVAL - 1000;
+  const r = await c.resolve("a", "b");
+  assert.ok(r.kind === "ok");
+  if (r.kind !== "ok") return;
+  f.counts["a/b"] = 0;
+  f.probe = async () => ({ ok: false, reason: "http_404" });
+  const row = await c.refreshInferenceIfStale(r.row);
+  assert.equal(f.calls.probe, 1);
+  assert.equal(row.catalogue_status, "DOWN");
+  assert.equal(row.inference_status, "DOWN");
+});

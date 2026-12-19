@@ -144,17 +144,26 @@ export function createChecker(opts: CheckerOptions): Checker {
     const existing = inferenceInFlight.get(k);
     if (existing) return existing;
     const p = (async () => {
+      // Run the catalogue refresh and the probe together, so a probing request pays for
+      // the slower of the two, and both timestamps expire together (no stale status next
+      // to a fresh inference). A DOWN model fails the probe fast and free.
+      // Stamp the probe at start: it is slow, and stamping after it would make inference
+      // outlive the catalogue result by the probe duration.
+      const startedAt = iso();
       try {
-        const result = await opts.openrouter.runProbe(k);
+        const [, result] = await Promise.all([
+          refreshEndpoints(row),
+          opts.openrouter.runProbe(k),
+        ]);
         if (result.ok)
-          dbSaveInferenceResult(row.company, row.model, "UP", null, iso());
+          dbSaveInferenceResult(row.company, row.model, "UP", null, startedAt);
         else
           dbSaveInferenceResult(
             row.company,
             row.model,
             "DOWN",
             result.reason,
-            iso(),
+            startedAt,
           );
       } finally {
         inferenceInFlight.delete(k);
