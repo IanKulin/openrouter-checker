@@ -2,8 +2,8 @@
 <%- include('partials/nav') %>
 <div class="docs">
 <h1>API</h1>
-<p>Ask whether an OpenRouter model is working. Both endpoints return the same JSON; they differ in how fresh the answer is and who may call them. Results are cached for <%= intervalSeconds %> seconds.</p>
-
+<p>OpenRouter-check exposes an endpoint to check if an individual model is still available on <a href="https://openrouter.ai/models">OpenRouter</a>. This status is based on the model being in their catalog, and having at least one provider. Some models will also have an inference status that reflects if it recently responded to a request. Results are cached for <%= intervalSeconds %> seconds.</p>
+<p>If you need inference checking, feel free to self host your own copy</p>
 <h2>Public endpoint</h2>
 <p><code>GET /v1/:company/:model</code> — no authentication. It checks the OpenRouter catalogue only (is the model listed, and does it have a provider?). It never spends tokens.</p>
 
@@ -22,9 +22,6 @@
 <pre>curl -s <%= baseUrl %>/v1/anthropic/claude-sonnet-4 | jq -r .status
 # UP</pre>
 
-<p>Fail a shell script unless the model is up:</p>
-<pre>[ "$(curl -s <%= baseUrl %>/v1/anthropic/claude-sonnet-4 | jq -r .status)" = "UP" ] || exit 1</pre>
-
 <p>From JavaScript:</p>
 <pre>const res = await fetch("<%= baseUrl %>/v1/anthropic/claude-sonnet-4");
 const { status } = await res.json();
@@ -33,7 +30,7 @@ if (status !== "UP") console.warn("model unavailable:", status);</pre>
 <p>Model IDs with a variant suffix work too, e.g. <code>/v1/meta-llama/llama-3.3-70b-instruct:free</code>.</p>
 
 <h2>Private endpoint</h2>
-<p><code>GET /v1/private/:company/:model</code> — requires the app's API key as a Bearer token. On top of the catalogue check it sends a tiny real chat completion to the model (at most once per model per <%= intervalSeconds %> seconds) to confirm it actually answers. Probes may be billed. The result is then also visible on the public endpoint.</p>
+<p><code>GET /v1/private/:company/:model</code> — this is the endpoint being used to check inference. It requires the app's API key as a Bearer token. On top of the catalogue check it sends a tiny real chat completion to the model (at most once per model per <%= intervalSeconds %> seconds) to confirm it actually answers. The result is then also visible on the public endpoint.</p>
 
 <pre>curl -H "Authorization: Bearer $APP_API_KEY" \
   <%= baseUrl %>/v1/private/anthropic/claude-sonnet-4</pre>
@@ -47,10 +44,6 @@ if (status !== "UP") console.warn("model unavailable:", status);</pre>
   "providers": 4
 }</pre>
 
-<p>A request without a valid key:</p>
-<pre>curl -i <%= baseUrl %>/v1/private/anthropic/claude-sonnet-4
-# HTTP/1.1 401 Unauthorized
-# {"error":"unauthorized","message":"Missing or invalid API key."}</pre>
 
 <h2>Response fields</h2>
 <table>
@@ -80,5 +73,22 @@ if (status !== "UP") console.warn("model unavailable:", status);</pre>
 
 <h2>Uptime monitoring</h2>
 <p>In Uptime Kuma, add an <em>HTTP(s) – Json Query</em> monitor with URL <code><%= baseUrl %>/v1/anthropic/claude-sonnet-4</code>, JSON query <code>status</code> and expected value <code>UP</code>. For real inference checks use the private URL and add the header <code>Authorization: Bearer &lt;APP_API_KEY&gt;</code>. Rely on the JSON query rather than accepted status codes, since <code>DOWN</code> is still a 200.</p>
+
+<h2>Self hosting</h2>
+<p>Inference checking needs an OpenRouter API key, so run your own copy. Docker is the easiest way: the image is <code>ghcr.io/iankulin/openrouter-check</code> and the source is on <a href="https://github.com/IanKulin/openrouter-checker">GitHub</a>.</p>
+<p>Create a <code>.env</code> file (start from <a href="https://github.com/IanKulin/openrouter-checker/blob/main/.env.example"><code>.env.example</code></a>) containing at least <code>OPENROUTER_API_KEY</code>, <code>APP_API_KEY</code> (generate with <code>openssl rand -hex 32</code>) and <code>TRUST_PROXY</code>, then save this as <code>docker-compose.yml</code>:</p>
+<pre>services:
+  app:
+    image: ghcr.io/iankulin/openrouter-check:latest
+    platform: linux/amd64
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data   # SQLite database
+    env_file: .env
+    restart: unless-stopped</pre>
+<pre>docker compose up -d
+curl localhost:3000/health</pre>
+<p>Keep <code>./data</code> mounted so history survives upgrades (<code>docker compose pull &amp;&amp; docker compose up -d</code>). Run a single instance only, put it behind a TLS reverse proxy with <code>TRUST_PROXY=1</code>, and restrict access to the dashboard there, as it has no authentication of its own. See the <a href="https://github.com/IanKulin/openrouter-checker#configuration">README</a> for all settings.</p>
 </div>
 <%- include('partials/footer') %>
