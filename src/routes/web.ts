@@ -1,8 +1,9 @@
-import { Router } from "express";
+import express, { Router, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import { dbGetModel, dbListRecentModels } from "../db.ts";
 import type { Checker } from "../services/model-checker.ts";
-import { parseModelId } from "../services/modelId.ts";
+import { MODEL_ID_MAX } from "../constants.ts";
+import { parseModelId, parseModelIdString } from "../services/modelId.ts";
 import { deriveView, isFresh, type ModelRow } from "../services/status.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,20 +29,72 @@ export function createWebRouter(deps: WebDeps): Router {
     inferenceStale: !isFresh(row.inference_checked_at, now(), deps.intervalMs),
   });
 
-  router.get("/models", (_req, res) => {
+  function renderModels(
+    res: Response,
+    status = 200,
+    form: { error?: string; value?: string } = {},
+  ) {
     const rows = dbListRecentModels(new Date(now() - DAY_MS).toISOString());
-    res.render("index", { title: "Models", models: rows.map(present) });
+    res.status(status).render("index", {
+      title: "Models",
+      models: rows.map(present),
+      error: form.error ?? null,
+      value: form.value ?? "",
+      modelIdMax: MODEL_ID_MAX,
+    });
+  }
+
+  router.get("/models", (_req, res) => renderModels(res));
+
+  // Shared budget per IP for the two unauthenticated POSTs.
+  const postLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: deps.refreshLimitPerMin,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
   });
+
+  // Catalogue check only (free); never probes inference. No CSRF token: see IMPLEMENTATION.md §1.
+  router.post(
+    "/models/check",
+    postLimiter,
+    express.urlencoded({ extended: false, limit: "1kb" }),
+    async (req, res, next) => {
+      try {
+        const raw: unknown = req.body?.model;
+        const value = typeof raw === "string" ? raw.slice(0, MODEL_ID_MAX) : "";
+        const parsed = parseModelIdString(raw);
+        if (!parsed.ok)
+          return renderModels(res, 400, {
+            error:
+              "Enter a model ID as company/model, e.g. anthropic/claude-sonnet-4.",
+            value,
+          });
+        const r = await deps.checker.resolve(parsed.company, parsed.model);
+        if (r.kind === "not_found")
+          return renderModels(res, 404, {
+            error: "Model not found in the OpenRouter catalogue.",
+            value,
+          });
+        if (r.kind === "unknown")
+          return renderModels(res, 503, {
+            error: "OpenRouter can't be reached right now, try again shortly.",
+            value,
+          });
+        res.redirect(
+          303,
+          `/models/${encodeURIComponent(parsed.company)}/${encodeURIComponent(parsed.model)}`,
+        );
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   // Catalogue check only (free); never probes inference. Skipped if already fresh.
   router.post(
     "/models/:company/:model/refresh",
-    rateLimit({
-      windowMs: 60_000,
-      limit: deps.refreshLimitPerMin,
-      standardHeaders: "draft-8",
-      legacyHeaders: false,
-    }),
+    postLimiter,
     async (req, res, next) => {
       try {
         const parsed = parseModelId(req.params.company, req.params.model);

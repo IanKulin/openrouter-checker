@@ -1,6 +1,6 @@
 # openrouter-check
 
-A small self-hosted service that reports whether OpenRouter models are available, as JSON for Uptime Kuma (or similar) plus a read-only dashboard. Public lookups use the model catalogue only; authenticated lookups also run a tiny inference probe.
+A small self-hosted service that reports whether OpenRouter models are available, as JSON for Uptime Kuma (or similar) plus a dashboard where you can also check a model by name (catalogue only). Public lookups use the model catalogue only; authenticated lookups also run a tiny inference probe.
 
 There are two ways to use it: call the public instance at <https://openrouter-check.kulinsystems.dev>, or [self host](#self-hosting-with-docker) your own copy if you want inference probes.
 
@@ -125,9 +125,10 @@ npm run docker:build
 ```
 
 ### Contributions
-Contributions are not expected, but reported security issues are appreciated via [github](https://github.com/IanKulin/openrouter-checker/issues). 
+
+Contributions are not expected, but reported security issues are appreciated via [github](https://github.com/IanKulin/openrouter-checker/issues).
 
 ## Legal
 
-* Released under the [MIT License](LICENSE).
-* AI tools were used in the production of this software
+- Released under the [MIT License](LICENSE).
+- AI tools were used in the production of this software

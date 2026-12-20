@@ -1,6 +1,12 @@
 <%- include('partials/head') %>
 <%- include('partials/nav') %>
 <h1>Models checked in the last 24 hours</h1>
+<form class="check-form" method="post" action="/models/check">
+  <label for="model">Check a model</label>
+  <input id="model" name="model" type="text" placeholder="company/model" maxlength="<%= modelIdMax %>" required autocomplete="off" value="<%= value %>">
+  <button type="submit">Check</button>
+  <% if (error) { %><p class="form-error" role="alert"><%= error %></p><% } %>
+</form>
 <% if (models.length === 0) { %>
   <p class="empty">No models to show yet.</p>
 <% } else { %>

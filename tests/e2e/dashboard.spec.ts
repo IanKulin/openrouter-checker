@@ -25,7 +25,7 @@ test("dashboard lists models after first request, filters, flags stale, hides se
   await expect(row).toContainText("2");
   await expect(row.locator(".stale")).toHaveCount(1); // inference never checked → stale
 
-  // Only the per-row Refresh button (catalogue check) is interactive.
+  // Only the per-row Refresh button and the check form (catalogue checks) are interactive.
   await expect(row.locator("button")).toHaveText("Refresh");
   const html = await page.content();
   expect(html).not.toContain(APP_KEY);
@@ -78,4 +78,88 @@ test("docs page explains public endpoint first and never leaks secrets", async (
   expect(html).not.toContain(OR_KEY);
   await page.getByRole("link", { name: "Models" }).click();
   await expect(page).toHaveURL(/\/models$/);
+});
+
+test.describe("check form", () => {
+  test.beforeEach(async () => {
+    await stub.reset();
+    await sleep(CACHE_MS + 150);
+  });
+
+  test("catalogue model redirects to detail page, listed, no probe", async ({
+    page,
+  }) => {
+    await stub.set({ catalogue: ["e2e/formok"] });
+    await page.goto("/models");
+    await page.getByLabel("Check a model").fill("  e2e/formok ");
+    await page.getByRole("button", { name: "Check" }).click();
+    await expect(page).toHaveURL(/\/models\/e2e\/formok$/);
+    await expect(
+      page.getByRole("heading", { name: "e2e/formok" }),
+    ).toBeVisible();
+    await page.goto("/models");
+    await expect(
+      page.locator("tbody tr", { hasText: "e2e/formok" }),
+    ).toBeVisible();
+    expect((await stub.counts()).probe).toBe(0);
+  });
+
+  test("unknown model shows 404 message and keeps the value", async ({
+    page,
+  }) => {
+    await stub.set({ catalogue: ["e2e/other"] });
+    await page.goto("/models");
+    await page.getByLabel("Check a model").fill("e2e/nope");
+    const [res] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      page.getByRole("button", { name: "Check" }).click(),
+    ]);
+    expect(res.status()).toBe(404);
+    await expect(page.getByRole("alert")).toHaveText(
+      "Model not found in the OpenRouter catalogue.",
+    );
+    await expect(page.getByLabel("Check a model")).toHaveValue("e2e/nope");
+  });
+
+  test("invalid input gives 400, makes no upstream call, escapes HTML", async ({
+    request,
+  }) => {
+    await stub.resetCounts();
+    for (const value of [
+      "bad chars/x y",
+      `e2e/${"x".repeat(101)}`,
+      "nosep",
+      "a/b/c",
+      "<script>alert(1)</script>",
+      '"><img src=x onerror=alert(1)>',
+    ]) {
+      const res = await request.post("/models/check", {
+        form: { model: value },
+      });
+      expect(res.status(), value).toBe(400);
+      const html = await res.text();
+      expect(html).not.toContain("<script>alert(1)");
+      expect(html).not.toContain("<img src=x");
+    }
+    const res = await request.post("/models/check", {
+      form: { model: "<script>alert(1)</script>" },
+    });
+    expect(await res.text()).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(await stub.counts()).toEqual({
+      catalogue: 0,
+      endpoints: 0,
+      probe: 0,
+    });
+  });
+
+  test("catalogue unreachable and never seen gives 503", async ({
+    request,
+  }) => {
+    await stub.set({ catalogueFail: 500 });
+    const res = await request.post("/models/check", {
+      form: { model: "e2e/neverseen503" },
+    });
+    expect(res.status()).toBe(503);
+    expect(await res.text()).toContain("OpenRouter can&#39;t be reached");
+  });
 });

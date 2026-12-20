@@ -55,6 +55,30 @@ test("private endpoint is rate limited", async () => {
   }
 });
 
+test("check form is rate limited", async () => {
+  const proc = spawnNode(
+    "src/server.ts",
+    env({ PUBLIC_RATE_LIMIT_PER_MIN: "2", DB_DIR: "data/test-restart" }),
+  );
+  try {
+    await waitHealthy(PORT);
+    const codes: number[] = [];
+    for (let i = 0; i < 3; i++)
+      codes.push(
+        (
+          await fetch(url("/models/check"), {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: "model=bad",
+          })
+        ).status,
+      );
+    expect(codes).toEqual([400, 400, 429]);
+  } finally {
+    await stopProc(proc);
+  }
+});
+
 test("app refuses to boot with bad config", async () => {
   const proc = spawnNode(
     "src/server.ts",
